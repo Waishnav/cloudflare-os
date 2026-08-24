@@ -70,4 +70,3 @@ export function formatTypeDiagnostic(diagnostic: TypeDiagnostic): string {
     : ''
   return `${location}TS${diagnostic.code}: ${diagnostic.text}`
 }
-

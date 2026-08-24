@@ -187,4 +187,3 @@ self.onmessage = (event: MessageEvent<DiagnosticRequest>) => {
   }
   self.postMessage(response)
 }
-

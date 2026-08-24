@@ -79,4 +79,3 @@ describe('Gadget UI compiler client', () => {
     expect(postCount).toBe(1)
   })
 })
-

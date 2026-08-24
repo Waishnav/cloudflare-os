@@ -222,4 +222,3 @@ export const gadgetUiCompilerClientInternals = {
   assertSourceLimits,
   gadgetUiBuildKey,
 }
-

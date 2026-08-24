@@ -26,4 +26,3 @@ self.onmessage = async (event: MessageEvent<CompileRequest>) => {
   }
   self.postMessage(response)
 }
-

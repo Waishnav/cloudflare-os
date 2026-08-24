@@ -42,4 +42,3 @@ describe('Gadget UI diagnostic worker', () => {
     ]))
   })
 })
-
