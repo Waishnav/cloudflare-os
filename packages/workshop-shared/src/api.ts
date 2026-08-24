@@ -2988,6 +2988,22 @@ export type AiToolCall = {
   input: {};
   output?: string;
 } | {
+  /** Search the platform-owned UI primitive/block catalog by intent. */
+  toolName: "searchUi";
+  input: {
+    /** Natural-language description such as "editable table" or "admin dashboard". */
+    query: string;
+  };
+  output?: string;
+} | {
+  /** Read the concise usage contract/example for one UI primitive or source block. */
+  toolName: "describeUi";
+  input: {
+    /** Stable id returned by `searchUi`. */
+    id: string;
+  };
+  output?: string;
+} | {
   /**
    * List the resource types a gatekeeper vendor offers, so the agent can construct a resourceUrl
    * for requestConnection. Resource patterns are only surfaced on demand (not in the system prompt).

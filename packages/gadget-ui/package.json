@@ -1,0 +1,22 @@
+{
+  "name": "@gadgets/ui",
+  "version": "1.0.0",
+  "type": "module",
+  "exports": {
+    "./runtime-source": {
+      "types": "./src/runtime-source.ts",
+      "import": "./src/runtime-source.ts"
+    },
+    "./catalog": {
+      "types": "./src/catalog.ts",
+      "import": "./src/catalog.ts"
+    }
+  },
+  "scripts": {
+    "build": "tsc",
+    "clean": "rm -rf dist"
+  },
+  "devDependencies": {
+    "typescript": "catalog:"
+  }
+}

@@ -1,5 +1,10 @@
 import * as esbuild from 'esbuild-wasm'
 import ESBUILD_WASM_URL from 'esbuild-wasm/esbuild.wasm?url'
+import {
+  GADGET_ICONS_MODULE_SOURCE,
+  GADGET_UI_BASE_CSS,
+  GADGET_UI_MODULE_SOURCE,
+} from '@gadgets/ui/runtime-source'
 import type { SourceUiBundle } from '@gadgets/workshop-shared/api'
 
 export interface GadgetUiDiagnostic {
@@ -141,6 +146,14 @@ export async function compileGadgetUi(bundle: SourceUiBundle): Promise<CompiledG
           path: '@gadgets/runtime',
           namespace: 'platform',
         }))
+        build.onResolve({filter: /^@gadgets\/ui$/}, () => ({
+          path: '@gadgets/ui',
+          namespace: 'platform',
+        }))
+        build.onResolve({filter: /^@gadgets\/icons$/}, () => ({
+          path: '@gadgets/icons',
+          namespace: 'platform',
+        }))
         build.onResolve({filter: /^\./, namespace: 'gadget'}, args => {
           const path = resolveSourceImport(args.importer, args.path, files)
           if (!path) throw new Error(`Cannot resolve ${args.path} from ${args.importer}`)
@@ -172,6 +185,14 @@ export async function compileGadgetUi(bundle: SourceUiBundle): Promise<CompiledG
           contents: gadgetRuntimeModule,
           loader: 'js',
         }))
+        build.onLoad({filter: /^@gadgets\/ui$/, namespace: 'platform'}, () => ({
+          contents: GADGET_UI_MODULE_SOURCE,
+          loader: 'tsx',
+        }))
+        build.onLoad({filter: /^@gadgets\/icons$/, namespace: 'platform'}, () => ({
+          contents: GADGET_ICONS_MODULE_SOURCE,
+          loader: 'tsx',
+        }))
         build.onLoad({filter: /.*/, namespace: 'gadget'}, args => {
           const contents = files.get(args.path)
           if (contents === undefined) throw new Error(`Missing Gadget UI source: ${args.path}`)
@@ -186,7 +207,7 @@ export async function compileGadgetUi(bundle: SourceUiBundle): Promise<CompiledG
   if (!js) throw new Error('Gadget UI compiler produced no JavaScript output.')
   return {
     jsCode: js.text,
-    cssCode: css?.text ?? '',
+    cssCode: `${GADGET_UI_BASE_CSS}\n${css?.text ?? ''}`,
     diagnostics: diagnostics(result.warnings),
   }
 }
