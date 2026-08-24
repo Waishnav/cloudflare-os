@@ -393,7 +393,7 @@ describe('GadgetUI RPC recovery', () => {
     })
 
     await act(async () => {
-      oldBundle.resolve({ jsCode: 'document.body.textContent = "stale"' })
+      oldBundle.resolve({kind: 'javascript-v1', jsCode: 'document.body.textContent = "stale"' })
       await oldBundle.promise
     })
 
@@ -419,7 +419,7 @@ describe('GadgetUI RPC recovery', () => {
     expect(replacement.getUiBundle).not.toHaveBeenCalled()
 
     await act(async () => {
-      oldBundle.resolve({ jsCode: 'document.body.textContent = "stale"' })
+      oldBundle.resolve({kind: 'javascript-v1', jsCode: 'document.body.textContent = "stale"' })
       await oldBundle.promise
     })
 

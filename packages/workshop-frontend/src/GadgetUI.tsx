@@ -3,6 +3,7 @@ import { Text, Loader, Banner } from '@cloudflare/kumo'
 import { Sparkle } from '@phosphor-icons/react'
 import { RpcStub, RpcTarget, newMessagePortRpcSession } from 'capnweb'
 import { GadgetClient, ConsoleLogEvent } from '@gadgets/workshop-shared/api'
+import { createGadgetSandboxDocument } from './gadget-ui/sandbox-document'
 
 // We want to inject Cap'n Web into the Gadget. Luckily it has no dependencies, so we can just take
 // the whole module and embed it. We can import the module using ?raw to get a string of the
@@ -294,10 +295,14 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
         const bundle = await gadget.getUiBundle(chatId)
         if (!isCurrent()) return
         if (bundle) {
-          if (bundle.kind !== 'javascript-v1') {
-            throw new Error(`Unsupported Gadget UI bundle: ${bundle.kind}`)
+          let html: string
+          if (bundle.kind === 'javascript-v1') {
+            html = createSandboxedHtml(bundle.jsCode)
+          } else {
+            const { compileGadgetUi } = await import('./gadget-ui/compiler')
+            html = createGadgetSandboxDocument({...await compileGadgetUi(bundle), react: true})
           }
-          const html = createSandboxedHtml(bundle.jsCode)
+          if (!isCurrent()) return
           setSandboxedHtml(html)
         } else {
           setSandboxedHtml(null)
