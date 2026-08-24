@@ -4092,6 +4092,7 @@ class OverseerImpl implements AgentHooks {
         runtime: manifest.ui.runtime,
         entrypoint: manifest.ui.entry,
         files: sourceFiles,
+        themePolicy: manifest.ui.theme ?? {mode: "inherit"},
         sourceHash: hash,
       };
     }

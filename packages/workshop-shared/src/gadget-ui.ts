@@ -1,3 +1,5 @@
+import { validateGadgetThemePolicy, type GadgetThemePolicy } from "./theme.js";
+
 /** Maximum number of source files a manifest-based Gadget UI may expose to the browser compiler. */
 export const MAX_GADGET_UI_SOURCE_FILES = 128;
 
@@ -15,12 +17,6 @@ export interface GadgetUiSourceFile {
   content: string;
 }
 
-/** Minimal theme policy accepted by the initial UI manifest contract. */
-export interface GadgetUiInheritThemePolicy {
-  /** Inherit the viewer/platform Gadget theme. Later versions may support bounded overrides. */
-  mode: "inherit";
-}
-
 /** Version-one manifest for a source-based Gadget UI. */
 export interface GadgetUiManifestV1 {
   /** Manifest schema version. */
@@ -32,7 +28,7 @@ export interface GadgetUiManifestV1 {
     /** Entry module under `client/`. */
     entry: string;
     /** Appearance policy. Omitted means `inherit`. */
-    theme?: GadgetUiInheritThemePolicy;
+    theme?: GadgetThemePolicy;
   };
 }
 
@@ -57,6 +53,8 @@ export interface SourceUiBundle {
   entrypoint: string;
   /** Validated source files under `client/`, sorted by path. */
   files: GadgetUiSourceFile[];
+  /** Manifest-owned appearance policy resolved against the viewer's Gadget theme by the host. */
+  themePolicy: GadgetThemePolicy;
   /** SHA-256 of the canonical manifest/runtime/entry/source payload. */
   sourceHash: string;
 }
@@ -104,9 +102,14 @@ export function parseGadgetUiManifest(text: string): GadgetUiManifest {
   if (typeof value.ui.entry !== "string" || !isGadgetUiSourcePath(value.ui.entry)) {
     throw new GadgetUiManifestError("gadget.json ui.entry must name a file under client/.");
   }
-  if (value.ui.theme !== undefined &&
-      (!isRecord(value.ui.theme) || value.ui.theme.mode !== "inherit")) {
-    throw new GadgetUiManifestError("gadget.json ui.theme currently supports only mode: \"inherit\".");
+  if (value.ui.theme !== undefined) {
+    try {
+      validateGadgetThemePolicy(value.ui.theme);
+    } catch (error) {
+      throw new GadgetUiManifestError(
+        `Invalid gadget.json ui.theme: ${error instanceof Error ? error.message : String(error)}`,
+      );
+    }
   }
 
   return {
@@ -114,7 +117,7 @@ export function parseGadgetUiManifest(text: string): GadgetUiManifest {
     ui: {
       runtime: "react-v1",
       entry: value.ui.entry,
-      ...(value.ui.theme === undefined ? {} : {theme: {mode: "inherit"}}),
+      ...(value.ui.theme === undefined ? {} : {theme: value.ui.theme}),
     },
   };
 }
@@ -161,6 +164,7 @@ export function canonicalGadgetUiSourceBytes(
     version: manifest.version,
     runtime: manifest.ui.runtime,
     entrypoint: manifest.ui.entry,
+    themePolicy: manifest.ui.theme ?? {mode: "inherit"},
     files: files.map(file => [file.path, file.content]),
   }));
 }

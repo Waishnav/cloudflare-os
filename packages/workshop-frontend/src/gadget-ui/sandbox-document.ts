@@ -1,4 +1,8 @@
 import CAPNWEB_BUNDLE from 'capnweb?raw'
+import {
+  gadgetAppearanceCssVariables,
+  type GadgetAppearance,
+} from '@gadgets/workshop-shared/theme'
 import GADGET_REACT_RUNTIME from '../generated/gadget-react-runtime'
 
 const CAPNWEB_BUNDLE_ANNOTATED = `//# sourceURL=jsrpc.js\n${CAPNWEB_BUNDLE}`
@@ -69,12 +73,26 @@ window.addEventListener('unhandledrejection', (event) => {
     message: ['Unhandled promise rejection:', reason?.stack || String(reason)],
   }, '*');
 });
+
+window.addEventListener('message', (event) => {
+  if (event.source !== window.parent || event.data?.type !== 'gadget-theme') return;
+  const variables = event.data.variables;
+  if (!variables || typeof variables !== 'object') return;
+  document.documentElement.dataset.mode = event.data.mode === 'dark' ? 'dark' : 'light';
+  document.documentElement.style.colorScheme = event.data.mode === 'dark' ? 'dark' : 'light';
+  for (const [name, value] of Object.entries(variables)) {
+    if (/^--[a-z0-9-]+$/.test(name) && typeof value === 'string') {
+      document.documentElement.style.setProperty(name, value);
+    }
+  }
+});
 `;
 
 export interface GadgetSandboxDocument {
   jsCode: string
   cssCode?: string
   react?: boolean
+  appearance?: GadgetAppearance
 }
 
 /** Build the opaque-origin HTML document used by both legacy and compiled Gadget UIs. */
@@ -82,8 +100,11 @@ export function createGadgetSandboxDocument(input: GadgetSandboxDocument): strin
   const appCode = `${INJECTED_CODE_PREFIX}\n${input.react ? GADGET_REACT_RUNTIME : ''}\n${input.jsCode}`
   const root = input.react ? '<div id="__gadget-root"></div>' : ''
   const style = input.cssCode ? `<style>${input.cssCode.replaceAll('</style', '<\\/style')}</style>` : ''
+  const variables = input.appearance ? gadgetAppearanceCssVariables(input.appearance) : {}
+  const themeStyle = Object.entries(variables).map(([name, value]) => `${name}:${value}`).join(';')
+  const mode = input.appearance?.mode ?? 'light'
   return `<!DOCTYPE html>
-<html>
+<html data-mode="${mode}" style="color-scheme:${mode};${themeStyle}">
 <head>
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'none'; script-src data: 'unsafe-inline'; style-src data: 'unsafe-inline'; img-src data:; media-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none';">

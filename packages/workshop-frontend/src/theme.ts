@@ -11,12 +11,18 @@
 // follow the light/dark palettes selected by `data-mode` in styles.css. The shared applicator
 // validates the seed before interpolating it into CSS values.
 
-import { applyAccentColor as applyAccentColorToStyle } from '@gadgets/workshop-shared/theme'
+import {
+  DEFAULT_GADGET_THEME,
+  applyAccentColor as applyAccentColorToStyle,
+  validateGadgetThemeDefinition,
+  type GadgetThemeDefinition,
+} from '@gadgets/workshop-shared/theme'
 
 export type ThemeMode = 'light' | 'dark' | 'system'
 export type ResolvedThemeMode = 'light' | 'dark'
 
 const THEME_MODE_STORAGE_KEY = 'gadgets:theme-mode'
+const GADGET_THEME_STORAGE_KEY = 'gadgets:gadget-theme'
 
 function isThemeMode(value: string | null): value is ThemeMode {
   return value === 'light' || value === 'dark' || value === 'system'
@@ -40,6 +46,33 @@ export function writeThemeMode(mode: ThemeMode): void {
     window.localStorage.setItem(THEME_MODE_STORAGE_KEY, mode)
   } catch {
     // Ignore storage failures; the selected mode still applies for this session.
+  }
+}
+
+/** Read the user's generated-Gadget theme, falling back to the platform default. */
+export function readGadgetTheme(): GadgetThemeDefinition {
+  try {
+    const stored = window.localStorage.getItem(GADGET_THEME_STORAGE_KEY)
+    if (!stored) return DEFAULT_GADGET_THEME
+    const parsed: unknown = JSON.parse(stored)
+    validateGadgetThemeDefinition(parsed)
+    return parsed
+  } catch {
+    return DEFAULT_GADGET_THEME
+  }
+}
+
+/** Persist a user-level generated-Gadget theme; null resets to the platform default. */
+export function writeGadgetTheme(theme: GadgetThemeDefinition | null): void {
+  try {
+    if (theme === null) {
+      window.localStorage.removeItem(GADGET_THEME_STORAGE_KEY)
+      return
+    }
+    validateGadgetThemeDefinition(theme)
+    window.localStorage.setItem(GADGET_THEME_STORAGE_KEY, JSON.stringify(theme))
+  } catch {
+    // Theme changes still apply for the current session if browser storage is unavailable.
   }
 }
 
