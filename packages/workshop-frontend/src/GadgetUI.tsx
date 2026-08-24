@@ -311,16 +311,44 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
             activeThemePolicyRef.current = null
             html = createSandboxedHtml(bundle.jsCode)
           } else {
-            const { compileGadgetUi } = await import('./gadget-ui/compiler')
+            const { compileGadgetUi } = await import('./gadget-ui/compiler-client')
             activeThemePolicyRef.current = bundle.themePolicy
+            const compiled = await compileGadgetUi(bundle)
+            for (const diagnostic of compiled.diagnostics) {
+              onConsoleLogRef.current?.({
+                timestamp: new Date(),
+                level: 'warn',
+                message: [
+                  diagnostic.file
+                    ? `${diagnostic.file}:${diagnostic.line ?? 1}:${diagnostic.column ?? 1}: ${diagnostic.text}`
+                    : diagnostic.text,
+                ],
+              })
+            }
             html = createGadgetSandboxDocument({
-              ...await compileGadgetUi(bundle),
+              ...compiled,
               react: true,
               tailwind: true,
               appearance: {
                 mode: resolvedThemeMode,
                 theme: resolveGadgetTheme(gadgetTheme, bundle.themePolicy),
               },
+            })
+            void import('./gadget-ui/diagnostics-client').then(async ({
+              checkGadgetUiTypes,
+              formatTypeDiagnostic,
+            }) => {
+              const diagnostics = await checkGadgetUiTypes(bundle)
+              if (!isCurrent()) return
+              for (const diagnostic of diagnostics) {
+                onConsoleLogRef.current?.({
+                  timestamp: new Date(),
+                  level: 'warn',
+                  message: [formatTypeDiagnostic(diagnostic)],
+                })
+              }
+            }).catch(error => {
+              if (isCurrent()) console.warn('Gadget UI type diagnostics failed:', error)
             })
           }
           if (!isCurrent()) return
