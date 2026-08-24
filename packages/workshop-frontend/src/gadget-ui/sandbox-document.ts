@@ -4,6 +4,7 @@ import {
   type GadgetAppearance,
 } from '@gadgets/workshop-shared/theme'
 import GADGET_REACT_RUNTIME from '../generated/gadget-react-runtime'
+import TAILWIND_BROWSER from '@tailwindcss/browser?raw'
 
 const CAPNWEB_BUNDLE_ANNOTATED = `//# sourceURL=jsrpc.js\n${CAPNWEB_BUNDLE}`
 
@@ -92,14 +93,63 @@ export interface GadgetSandboxDocument {
   jsCode: string
   cssCode?: string
   react?: boolean
+  tailwind?: boolean
   appearance?: GadgetAppearance
 }
+
+const TAILWIND_THEME_CSS = String.raw`
+@import "tailwindcss";
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  --color-chart-1: var(--chart-1);
+  --color-chart-2: var(--chart-2);
+  --color-chart-3: var(--chart-3);
+  --color-chart-4: var(--chart-4);
+  --color-chart-5: var(--chart-5);
+  --color-sidebar: var(--sidebar);
+  --color-sidebar-foreground: var(--sidebar-foreground);
+  --color-sidebar-primary: var(--sidebar-primary);
+  --color-sidebar-primary-foreground: var(--sidebar-primary-foreground);
+  --color-sidebar-accent: var(--sidebar-accent);
+  --color-sidebar-accent-foreground: var(--sidebar-accent-foreground);
+  --color-sidebar-border: var(--sidebar-border);
+  --color-sidebar-ring: var(--sidebar-ring);
+  --radius-sm: calc(var(--radius) * 0.6);
+  --radius-md: calc(var(--radius) * 0.8);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) * 1.4);
+}
+`;
 
 /** Build the opaque-origin HTML document used by both legacy and compiled Gadget UIs. */
 export function createGadgetSandboxDocument(input: GadgetSandboxDocument): string {
   const appCode = `${INJECTED_CODE_PREFIX}\n${input.react ? GADGET_REACT_RUNTIME : ''}\n${input.jsCode}`
   const root = input.react ? '<div id="__gadget-root"></div>' : ''
   const style = input.cssCode ? `<style>${input.cssCode.replaceAll('</style', '<\\/style')}</style>` : ''
+  const tailwindStyle = input.tailwind
+    ? `<style type="text/tailwindcss">${TAILWIND_THEME_CSS}</style>`
+    : ''
+  const tailwindScript = input.tailwind
+    ? `<script src="data:text/javascript;charset=utf-8,${encodeURIComponent(TAILWIND_BROWSER)}"></script>`
+    : ''
   const variables = input.appearance ? gadgetAppearanceCssVariables(input.appearance) : {}
   const themeStyle = Object.entries(variables).map(([name, value]) => `${name}:${value}`).join(';')
   const mode = input.appearance?.mode ?? 'light'
@@ -109,6 +159,8 @@ export function createGadgetSandboxDocument(input: GadgetSandboxDocument): strin
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta http-equiv="Content-Security-Policy" content="default-src 'none'; frame-src 'none'; script-src data: 'unsafe-inline'; style-src data: 'unsafe-inline'; img-src data:; media-src data:; object-src 'none'; base-uri 'none'; form-action 'none'; connect-src 'none';">
   ${style}
+  ${tailwindStyle}
+  ${tailwindScript}
 </head>
 <body>
   ${root}

@@ -316,6 +316,7 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
             html = createGadgetSandboxDocument({
               ...await compileGadgetUi(bundle),
               react: true,
+              tailwind: true,
               appearance: {
                 mode: resolvedThemeMode,
                 theme: resolveGadgetTheme(gadgetTheme, bundle.themePolicy),
