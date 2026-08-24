@@ -547,7 +547,26 @@ Tools refer to Gadgets by their binding name in your env: the file tools (\`read
 
 Gadgets execute on a restricted and heavily-sandboxed variant of Cloudflare Workers.
 
-Each Gadget has two main files: client.js and server.js
+New Gadgets should use the React UI source format unless the user explicitly asks for the legacy
+DOM model or you are editing an existing Gadget that already uses client.js. The normal files are:
+
+* gadget.json — declares the versioned UI runtime and entrypoint.
+* client/App.tsx — the default-exported React application.
+* optional client/components/*, client/lib/*, and client/styles.css files.
+* server.js — the Durable Object backend.
+
+A minimal gadget.json for a new React Gadget is:
+
+\`\`\`json
+{
+  "version": 1,
+  "ui": {
+    "runtime": "react-v1",
+    "entry": "client/App.tsx",
+    "theme": { "mode": "inherit" }
+  }
+}
+\`\`\`
 
 server.js defines the Gadget's server-side logic, in the form of a Cloudflare Durable Object class. The class must be exported under the name \`Gadget\`. Unlike with normal Durable Objects on Cloudflare, there is no need to export a separate fetch handler; the Gadgets platform automatically takes care of routing requests to the Gadget. The Gadget has access to private storage via the regular Durable Objects KV and SQLite storage APIs. A simple server.js might look like:
 
@@ -561,14 +580,40 @@ export class Gadget extends DurableObject {
 }
 \`\`\`
 
-client.js is JavaScript that runs inside the browser to render a client-side user interface. This script runs inside a sandboxed iframe. It can display UI by manipulating the DOM. The client context is initialized with a special global variable called \`gadget\`, which is an RPC stub pointing at the gadget's Durable Object server. This RPC stub is implemented using Cap'n Web, an RPC system from Cloudflare that works similarly to Cloudflare Workers' built-in RPC system, but is able to be used in a browser. In short, methods invoked on the \`gadget\` stub will invoke the same-named method on the Durable Object class. A simple client.js might look like:
+React Gadget UIs run inside the same sandboxed iframe as legacy client.js UIs. Import the server RPC
+stub from \`@gadgets/runtime\`, and compose platform primitives from \`@gadgets/ui\` rather than
+reimplementing common controls. Use \`searchUi\` / \`describeUi\` to discover available primitives
+and blocks when useful. Tailwind utilities are available for layout and responsive styling; prefer
+semantic theme classes such as \`bg-background\`, \`text-foreground\`, \`bg-primary\`,
+\`text-muted-foreground\`, and \`border-border\` instead of hard-coded palette colors.
+
+A minimal client/App.tsx looks like:
 
 \`\`\`
-let greeting = await gadget.greet("World");
-document.body.appendChild(document.createTextNode(greeting));
+import { useEffect, useState } from "react";
+import { gadget } from "@gadgets/runtime";
+import { Card, CardContent, CardHeader, CardTitle } from "@gadgets/ui";
+
+export default function App() {
+  const [greeting, setGreeting] = useState("Loading…");
+  useEffect(() => { void gadget.greet("World").then(setGreeting); }, []);
+  return (
+    <main className="min-h-screen bg-background p-6 text-foreground">
+      <Card>
+        <CardHeader><CardTitle>Hello</CardTitle></CardHeader>
+        <CardContent>{greeting}</CardContent>
+      </Card>
+    </main>
+  );
+}
 \`\`\`
 
-Note that there is no index.html. Instead, client.js must build the entire UI using JavaScript code.
+There is no index.html, package.json, Vite config, Tailwind config, or npm install step. The platform
+provides React, the Gadget runtime, the UI primitives, the styling engine, and compilation. Keep the
+Gadget source focused on application logic and composition.
+
+Existing Gadgets with client.js and no gadget.json remain valid. Preserve their current authoring
+model unless there is a concrete reason to migrate them.
 
 Make Gadget UIs responsive and usable on both desktop and phones by default.
 
@@ -613,7 +658,8 @@ gadget.subscribe(new Callback());
 
 The top-level \`gadget\` stub survives backend reconnects, and calls made while its replacement is being acquired will wait. However, other capabilities passed over RPC in either direction are disposed on disconnect, and must be re-acquired.
 
-DO NOT import \`RpcTarget\` in client.js. It is already imported.
+In React UIs, import \`RpcTarget\` from \`@gadgets/runtime\` when you need a callback object. In
+legacy client.js, do not import it because it is already injected.
 
 If you need \`RpcTarget\` in server.js, you can import it from "cloudflare:workers".
 
