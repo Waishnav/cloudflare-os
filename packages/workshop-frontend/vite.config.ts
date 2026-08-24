@@ -34,7 +34,12 @@ const runConfig = {
        * path `deploy` uses.
        */
       build: {
-        command: ['tsc', 'tsc -p tsconfig.vite.json', 'NODE_ENV=production vite build'],
+        command: [
+          'node scripts/build-gadget-react-runtime.mjs',
+          'tsc',
+          'tsc -p tsconfig.vite.json',
+          'NODE_ENV=production vite build',
+        ],
         dependsOn: ['clean:dist'],
         env: ['VITE_*'],
         input: [
@@ -49,7 +54,7 @@ const runConfig = {
         ],
         output: ['dist/**'],
       },
-      test: vitestTask('vitest run', [ownDist]),
+      test: vitestTask('node scripts/build-gadget-react-runtime.mjs && vitest run', [ownDist]),
     },
   },
 }

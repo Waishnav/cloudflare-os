@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/build-gadget-react-runtime.mjs && vite",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "test:run": "vitest run"
+    "test:run": "node scripts/build-gadget-react-runtime.mjs && vitest run"
   },
   "dependencies": {
     "@cloudflare/kumo": "^2.9.2",
@@ -37,6 +37,7 @@
     "@tailwindcss/vite": "^4.3.3",
     "@tanstack/react-router": "^1.170.23",
     "capnweb": "catalog:",
+    "esbuild-wasm": "0.28.1",
     "hash-wasm": "^4.12.0",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
@@ -50,6 +51,7 @@
     "@types/react": "^19.2.18",
     "@types/react-dom": "^19.2.4",
     "@vitejs/plugin-react": "^5.2.0",
+    "esbuild": "0.28.1",
     "jsdom": "^26.1.0",
     "typescript": "catalog:",
     "vite": "catalog:",
