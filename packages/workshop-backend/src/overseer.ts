@@ -4,6 +4,11 @@ import { Overseer, GadgetMetadata, UiBundle, WorkpieceId, WorkpieceSummary, Work
 import { applyCodeChange, changedGadgets, composeCodeChange, diffFiles, transformCodeChange,
   validateCodeChangeContent, validateCodeChangeSchema,
   type CodeContent, type CodeChange } from "@gadgets/workshop-shared/code-change";
+import {
+  canonicalGadgetUiSourceBytes,
+  collectGadgetUiSourceFiles,
+  parseGadgetUiManifest,
+} from "@gadgets/workshop-shared/gadget-ui";
 import { Gatekeeper, HookInitiator, ResourceDescription, ApprovalQueue, ActionDescription, ObservationAuthorizer, ObservationDescription, VendorDescription, SupportedResource, resolveRequestedResource, HookController, HookDescription, ActionKind } from "@gadgets/workshop-shared/gatekeeper";
 import {
   DurableObject, WorkerEntrypoint, RpcStub as NativeRpcStub,
@@ -4069,10 +4074,30 @@ class OverseerImpl implements AgentHooks {
   }
 
   async getGadgetUiBundle(gadgetId: WorkpieceId, chatId?: number): Promise<UiBundle | null> {
-    // TODO: Bundle the UI? For now we just return client.js.
     this.checkChatExistsAndMaterializeChanges(chatId);
-    let jsCode = (await this.readGadgetFiles(gadgetId, chatId)).get("client.js");
-    return jsCode !== undefined ? {jsCode} : null;
+    let files = await this.readGadgetFiles(gadgetId, chatId);
+    let manifestText = files.get("gadget.json");
+    if (manifestText !== undefined) {
+      let manifest = parseGadgetUiManifest(manifestText);
+      let sourceFiles = collectGadgetUiSourceFiles(files);
+      if (!sourceFiles.some(file => file.path === manifest.ui.entry)) {
+        throw new Error(`Gadget UI entrypoint not found: ${manifest.ui.entry}`);
+      }
+      let hash = new Uint8Array(await crypto.subtle.digest(
+        "SHA-256",
+        canonicalGadgetUiSourceBytes(manifest, sourceFiles),
+      )).toHex();
+      return {
+        kind: "source-v1",
+        runtime: manifest.ui.runtime,
+        entrypoint: manifest.ui.entry,
+        files: sourceFiles,
+        sourceHash: hash,
+      };
+    }
+
+    let jsCode = files.get("client.js");
+    return jsCode !== undefined ? {kind: "javascript-v1", jsCode} : null;
   }
 
   async getGadgetExportFormats(gadgetId: WorkpieceId, chatId?: number)
@@ -4101,6 +4126,9 @@ class OverseerImpl implements AgentHooks {
       if (!browser) throw new Error("Gadget export is not configured for this deployment.");
       let bundle = await this.getGadgetUiBundle(gadgetId, chatId);
       if (!bundle) throw new Error("This Gadget does not have a UI to export.");
+      if (bundle.kind !== "javascript-v1") {
+        throw new Error(`Browser export does not yet support Gadget UI bundle: ${bundle.kind}`);
+      }
       let title = this.getGadgetRecord(gadgetId).title;
       return renderGadgetInBrowser(browser, bundle.jsCode, title, exportGadget.dup(), format);
     }
