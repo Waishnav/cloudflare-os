@@ -502,4 +502,22 @@ describe('GadgetUI RPC recovery', () => {
     const reloadedChild = connectIframe(container.querySelector('iframe')!)
     await expect(reloadedChild.read()).resolves.toBe('reloaded')
   })
+
+  it('keeps the last successful preview when a later bundle load fails', async () => {
+    const gadget = fakeGadget('value', 'document.body.textContent = "stable preview"')
+    await act(async () => {
+      root.render(<GadgetUI gadget={gadget.stub} height="100px" reloadTrigger={0} />)
+    })
+    await vi.waitFor(() => {
+      expect(container.querySelector('iframe')?.srcdoc).toContain('stable%20preview')
+    })
+
+    gadget.getUiBundle.mockRejectedValueOnce(new Error('compile failed'))
+    await act(async () => {
+      root.render(<GadgetUI gadget={gadget.stub} height="100px" reloadTrigger={1} />)
+    })
+
+    await vi.waitFor(() => expect(gadget.getUiBundle).toHaveBeenCalledTimes(2))
+    expect(container.querySelector('iframe')?.srcdoc).toContain('stable%20preview')
+  })
 })
