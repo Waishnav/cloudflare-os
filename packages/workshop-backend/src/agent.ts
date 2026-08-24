@@ -1,6 +1,7 @@
 import { AiChatMessage, AiChatAuthorInfo, AiToolCall, AiChatMessageBody, AgentSpawnerConfig, AiChatStreamEvent, BlueprintOutput, ChatGadgetPin, ChatCodeBase, WorkpieceId, type AiModelConfig, isTextLikeAttachmentMimeType, validateBindingName } from '@gadgets/workshop-shared/api';
 import { applyCodeChange, replaceSpanChange, type CodeContent, type CodeChange }
   from '@gadgets/workshop-shared/code-change';
+import { getGadgetUiCatalogEntry, searchGadgetUiCatalog } from '@gadgets/ui/catalog';
 import { PDF_MIME_TYPE, modelApiSupportsPdfAttachments } from './chat-attachment-pdf';
 import { AgentCatalog, ObservationDescription } from '@gadgets/workshop-shared/gatekeeper';
 import { createWorkshopLogger } from "./observability";
@@ -764,6 +765,14 @@ By default the new gadget is empty. Pass \`blueprintId\` (discovered with the \`
 
 let LIST_BLUEPRINTS_TOOL_DESCRIPTION = `
 List the blueprints available to the user: their own published blueprints, their blueprint library, and this deployment's featured blueprints. A blueprint is a shareable snapshot of a Gadget's code; instantiate one as a new Gadget by passing its \`blueprintId\` to \`createGadget\`. There is no search — read the list and pick the best match yourself.
+`.trim();
+
+let SEARCH_UI_TOOL_DESCRIPTION = `
+Search the platform-owned Gadget UI catalog by intent. Use this before inventing common application UI such as tables, dialogs, forms, admin shells, dashboards, master-detail views, or inboxes. Results name stable primitives and copy-owned starter blocks; use \`describeUi\` to read the exact import/usage contract for one result.
+`.trim();
+
+let DESCRIBE_UI_TOOL_DESCRIPTION = `
+Describe one platform-owned Gadget UI primitive or source block by the stable id returned from \`searchUi\`. The result includes its purpose and a concise usage example. Prefer these known primitives/blocks over reimplementing accessibility and interaction behavior from raw DOM.
 `.trim();
 
 let WRITE_FILE_TOOL_DESCRIPTION = `
@@ -1695,6 +1704,8 @@ export async function runAgent(
                   toolOutput = {text: OBSERVE_USER_CHANGES_NOOP_RESULT};
                   break;
                 case "listBlueprints":
+                case "searchUi":
+                case "describeUi":
                 case "listConnectableResources":
                 case "requestConnection":
                   toolOutput = {text: toolCall.output ?? ""};
@@ -2588,6 +2599,48 @@ export async function runAgent(
           throw error;
         }
       }
+    }),
+
+    searchUi: defineTool({
+      name: "searchUi",
+      label: "Search UI catalog",
+      description: SEARCH_UI_TOOL_DESCRIPTION,
+      parameters: Type.Object({
+        query: Type.String({description: "UI intent to search for, e.g. `admin dashboard` or `table`."}),
+      }),
+      execute: async (_toolCallId, {query}) => {
+        let matches = searchGadgetUiCatalog(query).map(entry => ({
+          id: entry.id,
+          kind: entry.kind,
+          summary: entry.summary,
+        }));
+        let output = jsonToolResultText(matches);
+        return toolResult(output, {output} as Partial<AiToolCall>);
+      },
+    }),
+
+    describeUi: defineTool({
+      name: "describeUi",
+      label: "Describe UI primitive",
+      description: DESCRIBE_UI_TOOL_DESCRIPTION,
+      parameters: Type.Object({
+        id: Type.String({description: "Stable UI primitive/block id returned by searchUi."}),
+      }),
+      execute: async (toolCallId, {id}) => {
+        let entry = getGadgetUiCatalogEntry(id);
+        if (!entry) {
+          let error = new Error(`No UI catalog entry named "${id}".`);
+          toolCallNotes.set(toolCallId, {error: error.message});
+          throw error;
+        }
+        let output = jsonToolResultText({
+          id: entry.id,
+          kind: entry.kind,
+          summary: entry.summary,
+          example: entry.example,
+        });
+        return toolResult(output, {output} as Partial<AiToolCall>);
+      },
     }),
 
     setGadgetBinding: defineTool({

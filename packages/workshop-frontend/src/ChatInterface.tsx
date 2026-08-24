@@ -787,6 +787,10 @@ function getToolCallSummary(
       return { verb: "Observed user changes" };
     case "listBlueprints":
       return { verb: "Listed blueprints" };
+    case "searchUi":
+      return { verb: "Searched UI catalog", target: tc.input.query };
+    case "describeUi":
+      return { verb: "Inspected UI primitive", target: tc.input.id };
     case "listConnectableResources":
       return { verb: "Listed connectable resources", target: tc.input.vendorId };
     case "requestConnection":
@@ -866,6 +870,10 @@ function describeToolCallCount(toolName: AiToolCall["toolName"], count: number):
       return count === 1 ? "Stopped" : `Stopped ${count} times`;
     case "listBlueprints":
       return `Listed blueprints`;
+    case "searchUi":
+      return `Searched UI catalog`;
+    case "describeUi":
+      return `Inspected ${pluralize(count, "UI primitive")}`;
     case "listConnectableResources":
       return `Listed connectable resources`;
     case "requestConnection":
@@ -901,6 +909,9 @@ function getToolIcon(
       return Plus;
     case "listBlueprints":
       return Blueprint;
+    case "searchUi":
+    case "describeUi":
+      return MagnifyingGlass;
     case "observeUserChanges":
       return MagnifyingGlass;
     case "giveUp":
@@ -961,6 +972,8 @@ function getProvisionalToolVerb(toolName: AiToolCall["toolName"]): string {
     case "observeUserChanges": return "Observing user changes";
     case "giveUp": return "Stopping";
     case "listBlueprints": return "Listing blueprints";
+    case "searchUi": return "Searching UI catalog";
+    case "describeUi": return "Inspecting UI primitive";
     case "listConnectableResources": return "Listing connectable resources";
     case "requestConnection": return "Requesting a connection";
   }
@@ -985,6 +998,8 @@ function describeProvisionalToolCount(toolName: AiToolCall["toolName"], count: n
     case "observeUserChanges": return `Observing ${pluralize(count, "change set")}`;
     case "giveUp": return "Stopping";
     case "listBlueprints": return "Listing blueprints";
+    case "searchUi": return "Searching UI catalog";
+    case "describeUi": return `Inspecting ${pluralize(count, "UI primitive")}`;
     case "listConnectableResources": return "Listing connectable resources";
     case "requestConnection": return `Requesting ${pluralize(count, "connection")}`;
   }
