@@ -24,6 +24,23 @@ describe("Gadget UI source contract", () => {
     }))).toThrow(GadgetUiManifestError);
   });
 
+  it("accepts bounded Gadget theme overrides in the manifest", () => {
+    expect(parseGadgetUiManifest(JSON.stringify({
+      version: 1,
+      ui: {
+        runtime: "react-v1",
+        entry: "client/App.tsx",
+        theme: {
+          mode: "inherit-with-overrides",
+          overrides: {light: {primary: "#123456"}, radius: 6},
+        },
+      },
+    })).ui.theme).toEqual({
+      mode: "inherit-with-overrides",
+      overrides: {light: {primary: "#123456"}, radius: 6},
+    });
+  });
+
   it("sorts source files and excludes non-client files", () => {
     expect(collectGadgetUiSourceFiles(new Map([
       ["client/z.ts", "z"],
