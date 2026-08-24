@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import { DEFAULT_GADGET_THEME } from '@gadgets/workshop-shared/theme'
 import { createGadgetSandboxDocument } from './sandbox-document'
 
 describe('Gadget sandbox document', () => {
@@ -15,5 +16,16 @@ describe('Gadget sandbox document', () => {
     expect(react).toContain('id="__gadget-root"')
     expect(react).toContain('.x{}')
     expect(react).toContain('__gadgetReact')
+  })
+
+  it('injects semantic theme variables without changing the sandbox CSP', () => {
+    const html = createGadgetSandboxDocument({
+      jsCode: 'void 0',
+      react: true,
+      appearance: {mode: 'dark', theme: DEFAULT_GADGET_THEME},
+    })
+    expect(html).toContain('data-mode="dark"')
+    expect(html).toContain(`--background:${DEFAULT_GADGET_THEME.dark.background}`)
+    expect(html).toContain("connect-src 'none'")
   })
 })

@@ -3,7 +3,14 @@ import { Text, Loader, Banner } from '@cloudflare/kumo'
 import { Sparkle } from '@phosphor-icons/react'
 import { RpcStub, RpcTarget, newMessagePortRpcSession } from 'capnweb'
 import { GadgetClient, ConsoleLogEvent } from '@gadgets/workshop-shared/api'
+import {
+  DEFAULT_GADGET_THEME,
+  gadgetAppearanceCssVariables,
+  resolveGadgetTheme,
+  type GadgetThemePolicy,
+} from '@gadgets/workshop-shared/theme'
 import { createGadgetSandboxDocument } from './gadget-ui/sandbox-document'
+import { useOptionalTheme } from './ThemeContext'
 
 // We want to inject Cap'n Web into the Gadget. Luckily it has no dependencies, so we can just take
 // the whole module and embed it. We can import the module using ?raw to get a string of the
@@ -138,6 +145,9 @@ export default function GadgetUI(props: GadgetUIProps) {
 }
 
 function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chatId, onConsoleLog, onIframeEscape }: GadgetUIProps) {
+  const theme = useOptionalTheme()
+  const resolvedThemeMode = theme?.resolvedThemeMode ?? 'light'
+  const gadgetTheme = theme?.gadgetTheme ?? DEFAULT_GADGET_THEME
   const [sandboxedHtml, setSandboxedHtml] = useState<string | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -145,6 +155,7 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
   const [isInvalidated, setIsInvalidated] = useState(false)
   const [iframeGeneration, setIframeGeneration] = useState(0)
   const iframeRef = useRef<HTMLIFrameElement>(null)
+  const activeThemePolicyRef = useRef<GadgetThemePolicy | null>(null)
   const prevReloadTriggerRef = useRef(reloadTrigger)
   // Identifies the newest bundle load, so an older one can't write state after being superseded.
   const loadGenerationRef = useRef(0)
@@ -297,10 +308,19 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
         if (bundle) {
           let html: string
           if (bundle.kind === 'javascript-v1') {
+            activeThemePolicyRef.current = null
             html = createSandboxedHtml(bundle.jsCode)
           } else {
             const { compileGadgetUi } = await import('./gadget-ui/compiler')
-            html = createGadgetSandboxDocument({...await compileGadgetUi(bundle), react: true})
+            activeThemePolicyRef.current = bundle.themePolicy
+            html = createGadgetSandboxDocument({
+              ...await compileGadgetUi(bundle),
+              react: true,
+              appearance: {
+                mode: resolvedThemeMode,
+                theme: resolveGadgetTheme(gadgetTheme, bundle.themePolicy),
+              },
+            })
           }
           if (!isCurrent()) return
           setSandboxedHtml(html)
@@ -330,6 +350,21 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
   // LSP reports an error here, but tsc does not.
   // The LSP error is due to bugs that need to be fixed in Cap'n Web.
   }, [gadget, isVisible, hasLoaded, isInvalidated, chatId, retryNonce])
+
+  useEffect(() => {
+    const policy = activeThemePolicyRef.current
+    const target = iframeRef.current?.contentWindow
+    if (!policy || !target) return
+    const appearance = {
+      mode: resolvedThemeMode,
+      theme: resolveGadgetTheme(gadgetTheme, policy),
+    }
+    target.postMessage({
+      type: 'gadget-theme',
+      mode: appearance.mode,
+      variables: gadgetAppearanceCssVariables(appearance),
+    }, '*')
+  }, [resolvedThemeMode, gadgetTheme, iframeGeneration])
 
   // Effect to handle iframe RPC handshake
   useEffect(() => {
