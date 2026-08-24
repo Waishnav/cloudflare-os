@@ -123,7 +123,10 @@ function fakeGadget(
     async () => new RpcStub(new TestGadgetTarget(value)) as unknown as RpcStub<TestGadget>,
   ),
 ) {
-  const getUiBundle = vi.fn<() => Promise<UiBundle>>(async () => ({ jsCode: bundleCode }))
+  const getUiBundle = vi.fn<() => Promise<UiBundle>>(async () => ({
+    kind: 'javascript-v1',
+    jsCode: bundleCode,
+  }))
   return {
     connectToGadget,
     getUiBundle,

@@ -294,6 +294,9 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
         const bundle = await gadget.getUiBundle(chatId)
         if (!isCurrent()) return
         if (bundle) {
+          if (bundle.kind !== 'javascript-v1') {
+            throw new Error(`Unsupported Gadget UI bundle: ${bundle.kind}`)
+          }
           const html = createSandboxedHtml(bundle.jsCode)
           setSandboxedHtml(html)
         } else {
