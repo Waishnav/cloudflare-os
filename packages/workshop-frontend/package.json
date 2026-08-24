@@ -3,10 +3,10 @@
   "version": "1.0.0",
   "type": "module",
   "scripts": {
-    "dev": "node scripts/build-gadget-react-runtime.mjs && vite",
+    "dev": "node scripts/build-gadget-react-runtime.mjs && node scripts/build-gadget-typescript-libs.mjs && vite",
     "preview": "vite preview",
     "clean": "rm -rf dist",
-    "test:run": "node scripts/build-gadget-react-runtime.mjs && vitest run"
+    "test:run": "node scripts/build-gadget-react-runtime.mjs && node scripts/build-gadget-typescript-libs.mjs && vitest run"
   },
   "dependencies": {
     "@cloudflare/kumo": "^2.9.2",
@@ -46,6 +46,7 @@
     "react-markdown": "^10.1.0",
     "remark-gfm": "^4.0.1",
     "tailwindcss": "^4.3.3",
+    "typescript6": "npm:typescript@6.0.3",
     "vite-tsconfig-paths": "^6.1.1"
   },
   "devDependencies": {

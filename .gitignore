@@ -13,6 +13,7 @@ packages/workshop-backend/src/generated/browser-export-runtime.txt
 packages/workshop-backend/src/generated/html-sanitizer-runtime.txt
 packages/workshop-backend/src/generated/browser-export-page.js
 packages/workshop-frontend/src/generated/gadget-react-runtime.ts
+packages/workshop-frontend/src/generated/gadget-typescript-libs.ts
 
 # TypeScript build info
 *.tsbuildinfo
