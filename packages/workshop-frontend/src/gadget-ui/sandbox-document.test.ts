@@ -28,4 +28,19 @@ describe('Gadget sandbox document', () => {
     expect(html).toContain(`--background:${DEFAULT_GADGET_THEME.dark.background}`)
     expect(html).toContain("connect-src 'none'")
   })
+
+  it('injects the pinned Tailwind browser engine without allowing remote scripts', () => {
+    const html = createGadgetSandboxDocument({
+      jsCode: 'void 0',
+      react: true,
+      tailwind: true,
+      appearance: {mode: 'light', theme: DEFAULT_GADGET_THEME},
+    })
+    expect(html).toContain('type="text/tailwindcss"')
+    expect(html).toContain('--color-background: var(--background)')
+    expect(html).toContain('data:text/javascript;charset=utf-8,')
+    expect(html).not.toContain('https://cdn.tailwindcss.com')
+    expect(html).toContain("script-src data: 'unsafe-inline'")
+    expect(html).toContain("connect-src 'none'")
+  })
 })
