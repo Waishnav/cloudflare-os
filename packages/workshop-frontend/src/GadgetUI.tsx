@@ -333,7 +333,8 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
       } catch (err) {
         if (!isCurrent()) return
         console.error('Failed to load UI bundle:', err)
-        setError('Failed to load UI bundle')
+        const detail = err instanceof Error ? err.message : String(err)
+        setError(`Failed to load Gadget UI: ${detail}`)
       } finally {
         if (isCurrent()) setLoading(false)
         clearTimeout(giveUp)
@@ -454,7 +455,7 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
     )
   }
 
-  if (loading) {
+  if (loading && !sandboxedHtml) {
     return (
       <div style={{
         height,
@@ -467,7 +468,7 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
     )
   }
 
-  if (error) {
+  if (error && !sandboxedHtml) {
     return (
       <div style={{
         height,
@@ -533,7 +534,7 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
   }
 
   return (
-    <div style={{ height, width: '100%' }}>
+    <div style={{ height, width: '100%', position: 'relative' }}>
       <iframe
         key={`${reloadTrigger}:${iframeGeneration}`}
         ref={iframeRef}
@@ -547,6 +548,32 @@ function GadgetUISession({ gadget, height, reloadTrigger, isVisible = true, chat
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox"
         title="Gadget UI"
       />
+      {loading && (
+        <div className="absolute right-3 top-3 rounded-lg border border-kumo-line bg-kumo-base/90 p-2 shadow-sm backdrop-blur">
+          <Loader size="sm" />
+        </div>
+      )}
+      {error && (
+        <div className="absolute inset-x-3 top-3 z-10">
+          <Banner
+            variant="error"
+            title="Preview build failed"
+            description={error}
+            action={
+              <Banner.Action
+                onClick={() => {
+                  setError(null)
+                  setHasLoaded(false)
+                  setIsInvalidated(false)
+                  setRetryNonce(n => n + 1)
+                }}
+              >
+                Try again
+              </Banner.Action>
+            }
+          />
+        </div>
+      )}
     </div>
   )
 }
