@@ -10,6 +10,8 @@ import { compressAvatar, avatarBlobUrl } from './avatarUtils'
 import UsageSettings from './components/billing/UsageSettings'
 import { useDocumentTitle } from './useDocumentTitle'
 import { isImeComposing } from './keyboardEvent'
+import { useTheme } from './ThemeContext'
+import { DEFAULT_GADGET_THEME, type GadgetThemeDensity } from '@gadgets/workshop-shared/theme'
 
 // Shared, on-language control classes (match the rest of the app: Workspaces/Blueprints headers,
 // the gatekeepers toolbar, the command palette). Kept here so the profile page reads as part of the
@@ -89,6 +91,7 @@ export default function SettingsPage() {
   useDocumentTitle('Profile')
 
   const { authenticatedApi } = useAuthenticatedApi()
+  const { gadgetTheme, setGadgetTheme } = useTheme()
   const toasts = useKumoToastManager()
   const [userInfo, setUserInfo] = useState<AiChatAuthorInfo | null>(null)
   const [loading, setLoading] = useState(true)
@@ -238,6 +241,21 @@ export default function SettingsPage() {
 
   const displayAvatarUrl = localAvatarPreview || avatarUrl
 
+  const updateGadgetThemePrimary = (mode: 'light' | 'dark', color: string) => {
+    setGadgetTheme({
+      ...gadgetTheme,
+      [mode]: {...gadgetTheme[mode], primary: color, ring: color},
+    })
+  }
+
+  const updateGadgetThemeRadius = (radius: number) => {
+    setGadgetTheme({...gadgetTheme, radius})
+  }
+
+  const updateGadgetThemeDensity = (density: GadgetThemeDensity) => {
+    setGadgetTheme({...gadgetTheme, density})
+  }
+
   if (loading) {
     return (
       <div className="flex min-h-[60vh] flex-1 items-center justify-center">
@@ -375,6 +393,115 @@ export default function SettingsPage() {
               >
                 <Copy size={14} />
               </button>
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-3">
+          <SectionLabel>Generated app appearance</SectionLabel>
+          <div className="rounded-xl border border-kumo-line bg-kumo-base p-5">
+            <div className="flex flex-col gap-5">
+              <div>
+                <p className="text-[14px] font-medium tracking-[-0.25px] text-kumo-default">
+                  Gadget theme
+                </p>
+                <p className="mt-1 max-w-lg text-[12px] leading-5 tracking-[-0.1px] text-kumo-subtle">
+                  New and inheriting React Gadgets use these semantic colors, radius, and density.
+                  Changing them restyles those apps without rewriting their source.
+                </p>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-kumo-line px-3 py-2.5">
+                  <span>
+                    <span className="block text-[12px] font-medium text-kumo-default">Light primary</span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-kumo-subtle">{gadgetTheme.light.primary}</span>
+                  </span>
+                  <input
+                    aria-label="Light Gadget primary color"
+                    type="color"
+                    value={gadgetTheme.light.primary}
+                    onChange={(event) => updateGadgetThemePrimary('light', event.target.value)}
+                    className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                </label>
+                <label className="flex items-center justify-between gap-3 rounded-lg border border-kumo-line px-3 py-2.5">
+                  <span>
+                    <span className="block text-[12px] font-medium text-kumo-default">Dark primary</span>
+                    <span className="mt-0.5 block font-mono text-[11px] text-kumo-subtle">{gadgetTheme.dark.primary}</span>
+                  </span>
+                  <input
+                    aria-label="Dark Gadget primary color"
+                    type="color"
+                    value={gadgetTheme.dark.primary}
+                    onChange={(event) => updateGadgetThemePrimary('dark', event.target.value)}
+                    className="h-8 w-10 cursor-pointer rounded border-0 bg-transparent p-0"
+                  />
+                </label>
+              </div>
+
+              <div className="grid gap-4 sm:grid-cols-2">
+                <label>
+                  <FieldLabel>Corner radius</FieldLabel>
+                  <div className="mt-2 flex items-center gap-3">
+                    <input
+                      aria-label="Gadget corner radius"
+                      type="range"
+                      min="0"
+                      max="24"
+                      step="1"
+                      value={gadgetTheme.radius}
+                      onChange={(event) => updateGadgetThemeRadius(Number(event.target.value))}
+                      className="min-w-0 flex-1 accent-[var(--color-kumo-brand)]"
+                    />
+                    <span className="w-10 text-right font-mono text-[11px] text-kumo-subtle">
+                      {gadgetTheme.radius}px
+                    </span>
+                  </div>
+                </label>
+                <label>
+                  <FieldLabel>Density</FieldLabel>
+                  <select
+                    aria-label="Gadget density"
+                    value={gadgetTheme.density}
+                    onChange={(event) => updateGadgetThemeDensity(event.target.value as GadgetThemeDensity)}
+                    className={`mt-1.5 ${INPUT}`}
+                  >
+                    <option value="compact">Compact</option>
+                    <option value="normal">Normal</option>
+                    <option value="comfortable">Comfortable</option>
+                  </select>
+                </label>
+              </div>
+
+              <div className="flex items-center justify-between gap-4 border-t border-kumo-line pt-4">
+                <div
+                  className="h-12 min-w-32 rounded-lg border p-3 text-[12px]"
+                  style={{
+                    background: gadgetTheme.light.background,
+                    color: gadgetTheme.light.foreground,
+                    borderColor: gadgetTheme.light.border,
+                    borderRadius: gadgetTheme.radius,
+                  }}
+                >
+                  <span
+                    className="rounded px-2 py-1 font-medium"
+                    style={{
+                      background: gadgetTheme.light.primary,
+                      color: gadgetTheme.light['primary-foreground'],
+                    }}
+                  >
+                    Preview
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setGadgetTheme(DEFAULT_GADGET_THEME)}
+                  className={ICON_BTN.replace('grid h-8 w-8', 'inline-flex h-8 w-auto px-2.5')}
+                >
+                  Reset
+                </button>
+              </div>
             </div>
           </div>
         </section>
