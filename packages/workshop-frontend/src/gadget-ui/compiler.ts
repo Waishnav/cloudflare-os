@@ -2,10 +2,12 @@ import * as esbuild from 'esbuild-wasm'
 import ESBUILD_WASM_URL from 'esbuild-wasm/esbuild.wasm?url'
 import {
   GADGET_ICONS_MODULE_SOURCE,
+  GADGET_NATIVE_UI_MODULE_SOURCE,
   GADGET_UI_BASE_CSS,
   GADGET_UI_MODULE_SOURCE,
 } from '@gadgets/ui/runtime-source'
 import type { SourceUiBundle } from '@gadgets/workshop-shared/api'
+import { GADGET_SHADCN_SOURCE_FILES } from '../generated/gadget-shadcn-source'
 
 export interface GadgetUiDiagnostic {
   text: string
@@ -99,6 +101,38 @@ export const RpcTarget = runtime.RpcTarget;
 export const RpcStub = runtime.RpcStub;
 `
 
+const radixModule = `
+const radix = globalThis.__gadgetShadcn.radix;
+export const Checkbox = radix.Checkbox;
+export const Dialog = radix.Dialog;
+export const DropdownMenu = radix.DropdownMenu;
+export const Label = radix.Label;
+export const Popover = radix.Popover;
+export const Progress = radix.Progress;
+export const ScrollArea = radix.ScrollArea;
+export const Select = radix.Select;
+export const Separator = radix.Separator;
+export const Slot = radix.Slot;
+export const Switch = radix.Switch;
+export const Tabs = radix.Tabs;
+export const Tooltip = radix.Tooltip;
+`
+
+const cvaModule = `export const cva = globalThis.__gadgetShadcn.cva;`
+const clsxModule = `export const clsx = globalThis.__gadgetShadcn.clsx;`
+const tailwindMergeModule = `export const twMerge = globalThis.__gadgetShadcn.twMerge;`
+const lucideModule = `
+const icons = globalThis.__gadgetShadcn.icons;
+export const CheckIcon = icons.CheckIcon;
+export const ChevronDownIcon = icons.ChevronDownIcon;
+export const ChevronRight = icons.ChevronRight;
+export const ChevronRightIcon = icons.ChevronRightIcon;
+export const ChevronUpIcon = icons.ChevronUpIcon;
+export const CircleIcon = icons.CircleIcon;
+export const MoreHorizontal = icons.MoreHorizontal;
+export const XIcon = icons.XIcon;
+`
+
 function diagnostics(messages: readonly esbuild.Message[]): GadgetUiDiagnostic[] {
   return messages.map(message => ({
     text: message.text,
@@ -106,6 +140,128 @@ function diagnostics(messages: readonly esbuild.Message[]): GadgetUiDiagnostic[]
     ...(message.location?.line !== undefined ? {line: message.location.line} : {}),
     ...(message.location?.column !== undefined ? {column: message.location.column} : {}),
   }))
+}
+
+function createGadgetUiPlugin(
+  bundle: SourceUiBundle,
+  files: ReadonlyMap<string, string>,
+): esbuild.Plugin {
+  return {
+    name: 'gadget-ui-modules',
+    setup(build) {
+      build.onResolve({filter: /^gadget:bootstrap$/}, () => ({
+        path: 'bootstrap',
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^gadget:entry$/, namespace: 'platform'}, () => ({
+        path: bundle.entrypoint,
+        namespace: 'gadget',
+      }))
+      build.onResolve({filter: /^react$/}, () => ({path: 'react', namespace: 'platform'}))
+      build.onResolve({filter: /^react\/(jsx-runtime|jsx-dev-runtime)$/}, args => ({
+        path: args.path,
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^@gadgets\/runtime$/}, () => ({
+        path: '@gadgets/runtime',
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^@gadgets\/ui$/}, () => ({
+        path: '@gadgets/ui',
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^@gadgets\/icons$/}, () => ({
+        path: '@gadgets/icons',
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^gadget:native-ui$/}, () => ({
+        path: 'gadget:native-ui',
+        namespace: 'platform',
+      }))
+      build.onResolve({filter: /^shadcn\//}, args => ({
+        path: args.path,
+        namespace: 'shadcn',
+      }))
+      build.onResolve({filter: /^@\/lib\/utils$/}, () => ({
+        path: 'shadcn-lib/utils.ts',
+        namespace: 'shadcn',
+      }))
+      build.onResolve({filter: /^@\/registry\/new-york-v4\/ui\/button$/}, () => ({
+        path: 'shadcn/button.tsx',
+        namespace: 'shadcn',
+      }))
+      for (const dependency of [
+        'radix-ui',
+        'class-variance-authority',
+        'clsx',
+        'tailwind-merge',
+        'lucide-react',
+      ]) {
+        build.onResolve({filter: new RegExp(`^${dependency}$`)}, () => ({
+          path: dependency,
+          namespace: 'platform-dependency',
+        }))
+      }
+      build.onResolve({filter: /^\./, namespace: 'gadget'}, args => {
+        const path = resolveSourceImport(args.importer, args.path, files)
+        if (!path) throw new Error(`Cannot resolve ${args.path} from ${args.importer}`)
+        return {path, namespace: 'gadget'}
+      })
+      build.onResolve({filter: /.*/, namespace: 'gadget'}, args => {
+        throw new Error(`Unknown Gadget UI dependency: ${args.path}`)
+      })
+
+      build.onLoad({filter: /^bootstrap$/, namespace: 'platform'}, () => ({
+        contents: `
+          import App from "gadget:entry";
+          const runtime = globalThis.__gadgetReact;
+          const root = document.getElementById("__gadget-root");
+          if (!root) throw new Error("Gadget React root is missing.");
+          runtime.createRoot(root).render(runtime.React.createElement(App));
+        `,
+        loader: 'js',
+      }))
+      build.onLoad({filter: /^react$/, namespace: 'platform'}, () => ({
+        contents: reactModule,
+        loader: 'js',
+      }))
+      build.onLoad({filter: /^react\/(jsx-runtime|jsx-dev-runtime)$/, namespace: 'platform'}, () => ({
+        contents: jsxRuntimeModule,
+        loader: 'js',
+      }))
+      build.onLoad({filter: /^@gadgets\/runtime$/, namespace: 'platform'}, () => ({
+        contents: gadgetRuntimeModule,
+        loader: 'js',
+      }))
+      build.onLoad({filter: /^@gadgets\/ui$/, namespace: 'platform'}, () => ({
+        contents: GADGET_UI_MODULE_SOURCE,
+        loader: 'js',
+      }))
+      build.onLoad({filter: /^@gadgets\/icons$/, namespace: 'platform'}, () => ({
+        contents: GADGET_ICONS_MODULE_SOURCE,
+        loader: 'tsx',
+      }))
+      build.onLoad({filter: /^gadget:native-ui$/, namespace: 'platform'}, () => ({
+        contents: GADGET_NATIVE_UI_MODULE_SOURCE,
+        loader: 'tsx',
+      }))
+      build.onLoad({filter: /.*/, namespace: 'shadcn'}, args => {
+        const contents = GADGET_SHADCN_SOURCE_FILES[args.path]
+        if (contents === undefined) throw new Error(`Missing vendored shadcn source: ${args.path}`)
+        return {contents, loader: loaderFor(args.path)}
+      })
+      build.onLoad({filter: /^radix-ui$/, namespace: 'platform-dependency'}, () => ({contents: radixModule, loader: 'js'}))
+      build.onLoad({filter: /^class-variance-authority$/, namespace: 'platform-dependency'}, () => ({contents: cvaModule, loader: 'js'}))
+      build.onLoad({filter: /^clsx$/, namespace: 'platform-dependency'}, () => ({contents: clsxModule, loader: 'js'}))
+      build.onLoad({filter: /^tailwind-merge$/, namespace: 'platform-dependency'}, () => ({contents: tailwindMergeModule, loader: 'js'}))
+      build.onLoad({filter: /^lucide-react$/, namespace: 'platform-dependency'}, () => ({contents: lucideModule, loader: 'js'}))
+      build.onLoad({filter: /.*/, namespace: 'gadget'}, args => {
+        const contents = files.get(args.path)
+        if (contents === undefined) throw new Error(`Missing Gadget UI source: ${args.path}`)
+        return {contents, loader: loaderFor(args.path)}
+      })
+    },
+  }
 }
 
 /** Compile one validated source-based Gadget UI entirely in the Workshop browser. */
@@ -126,80 +282,7 @@ export async function compileGadgetUi(bundle: SourceUiBundle): Promise<CompiledG
     sourcemap: 'inline',
     target: 'es2022',
     write: false,
-    plugins: [{
-      name: 'gadget-ui-modules',
-      setup(build) {
-        build.onResolve({filter: /^gadget:bootstrap$/}, () => ({
-          path: 'bootstrap',
-          namespace: 'platform',
-        }))
-        build.onResolve({filter: /^gadget:entry$/, namespace: 'platform'}, () => ({
-          path: bundle.entrypoint,
-          namespace: 'gadget',
-        }))
-        build.onResolve({filter: /^react$/}, () => ({path: 'react', namespace: 'platform'}))
-        build.onResolve({filter: /^react\/(jsx-runtime|jsx-dev-runtime)$/}, args => ({
-          path: args.path,
-          namespace: 'platform',
-        }))
-        build.onResolve({filter: /^@gadgets\/runtime$/}, () => ({
-          path: '@gadgets/runtime',
-          namespace: 'platform',
-        }))
-        build.onResolve({filter: /^@gadgets\/ui$/}, () => ({
-          path: '@gadgets/ui',
-          namespace: 'platform',
-        }))
-        build.onResolve({filter: /^@gadgets\/icons$/}, () => ({
-          path: '@gadgets/icons',
-          namespace: 'platform',
-        }))
-        build.onResolve({filter: /^\./, namespace: 'gadget'}, args => {
-          const path = resolveSourceImport(args.importer, args.path, files)
-          if (!path) throw new Error(`Cannot resolve ${args.path} from ${args.importer}`)
-          return {path, namespace: 'gadget'}
-        })
-        build.onResolve({filter: /.*/, namespace: 'gadget'}, args => {
-          throw new Error(`Unknown Gadget UI dependency: ${args.path}`)
-        })
-
-        build.onLoad({filter: /^bootstrap$/, namespace: 'platform'}, () => ({
-          contents: `
-            import App from "gadget:entry";
-            const runtime = globalThis.__gadgetReact;
-            const root = document.getElementById("__gadget-root");
-            if (!root) throw new Error("Gadget React root is missing.");
-            runtime.createRoot(root).render(runtime.React.createElement(App));
-          `,
-          loader: 'js',
-        }))
-        build.onLoad({filter: /^react$/, namespace: 'platform'}, () => ({
-          contents: reactModule,
-          loader: 'js',
-        }))
-        build.onLoad({filter: /^react\/(jsx-runtime|jsx-dev-runtime)$/, namespace: 'platform'}, () => ({
-          contents: jsxRuntimeModule,
-          loader: 'js',
-        }))
-        build.onLoad({filter: /^@gadgets\/runtime$/, namespace: 'platform'}, () => ({
-          contents: gadgetRuntimeModule,
-          loader: 'js',
-        }))
-        build.onLoad({filter: /^@gadgets\/ui$/, namespace: 'platform'}, () => ({
-          contents: GADGET_UI_MODULE_SOURCE,
-          loader: 'tsx',
-        }))
-        build.onLoad({filter: /^@gadgets\/icons$/, namespace: 'platform'}, () => ({
-          contents: GADGET_ICONS_MODULE_SOURCE,
-          loader: 'tsx',
-        }))
-        build.onLoad({filter: /.*/, namespace: 'gadget'}, args => {
-          const contents = files.get(args.path)
-          if (contents === undefined) throw new Error(`Missing Gadget UI source: ${args.path}`)
-          return {contents, loader: loaderFor(args.path)}
-        })
-      },
-    }],
+    plugins: [createGadgetUiPlugin(bundle, files)],
   })
 
   const js = result.outputFiles.find(file => file.path.endsWith('.js'))
@@ -212,4 +295,4 @@ export async function compileGadgetUi(bundle: SourceUiBundle): Promise<CompiledG
   }
 }
 
-export const gadgetUiCompilerInternals = {normalizePath, resolveSourceImport}
+export const gadgetUiCompilerInternals = {createGadgetUiPlugin, normalizePath, resolveSourceImport}

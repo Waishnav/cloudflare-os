@@ -12,7 +12,65 @@ const result = await build({
       import React from 'react';
       import { createRoot } from 'react-dom/client';
       import { Fragment, jsx, jsxs } from 'react/jsx-runtime';
+      import { cva } from 'class-variance-authority';
+      import { clsx } from 'clsx';
+      import {
+        CheckIcon,
+        ChevronDownIcon,
+        ChevronRight,
+        ChevronRightIcon,
+        ChevronUpIcon,
+        CircleIcon,
+        MoreHorizontal,
+        XIcon,
+      } from 'lucide-react';
+      import {
+        Checkbox,
+        Dialog,
+        DropdownMenu,
+        Label,
+        Popover,
+        Progress,
+        ScrollArea,
+        Select,
+        Separator,
+        Slot,
+        Switch,
+        Tabs,
+        Tooltip,
+      } from 'radix-ui';
+      import { twMerge } from 'tailwind-merge';
       globalThis.__gadgetReact = { React, createRoot, Fragment, jsx, jsxs };
+      globalThis.__gadgetShadcn = {
+        cva,
+        clsx,
+        twMerge,
+        icons: {
+          CheckIcon,
+          ChevronDownIcon,
+          ChevronRight,
+          ChevronRightIcon,
+          ChevronUpIcon,
+          CircleIcon,
+          MoreHorizontal,
+          XIcon,
+        },
+        radix: {
+          Checkbox,
+          Dialog,
+          DropdownMenu,
+          Label,
+          Popover,
+          Progress,
+          ScrollArea,
+          Select,
+          Separator,
+          Slot,
+          Switch,
+          Tabs,
+          Tooltip,
+        },
+      };
     `,
     resolveDir: packageRoot,
     sourcefile: 'gadget-react-runtime.ts',

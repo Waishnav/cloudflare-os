@@ -4,6 +4,7 @@ import {
   type GadgetAppearance,
 } from '@gadgets/workshop-shared/theme'
 import GADGET_REACT_RUNTIME from '../generated/gadget-react-runtime'
+import { GADGET_SHADCN_ANIMATION_CSS } from '../generated/gadget-shadcn-source'
 import TAILWIND_BROWSER from '@tailwindcss/browser?raw'
 
 const CAPNWEB_BUNDLE_ANNOTATED = `//# sourceURL=jsrpc.js\n${CAPNWEB_BUNDLE}`
@@ -99,6 +100,7 @@ export interface GadgetSandboxDocument {
 
 const TAILWIND_THEME_CSS = String.raw`
 @import "tailwindcss";
+${GADGET_SHADCN_ANIMATION_CSS}
 
 @theme inline {
   --color-background: var(--background);
@@ -136,6 +138,11 @@ const TAILWIND_THEME_CSS = String.raw`
   --radius-md: calc(var(--radius) * 0.8);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) * 1.4);
+}
+
+@layer base {
+  * { @apply border-border outline-ring/50; }
+  body { @apply bg-background text-foreground; }
 }
 `;
 
