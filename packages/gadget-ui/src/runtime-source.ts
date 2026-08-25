@@ -1,9 +1,39 @@
 /**
- * Platform-owned source for the `@gadgets/ui` module compiled into source-based Gadget UIs.
- * Keeping this as source lets the browser compiler tree-shake unused primitives.
+ * Entry module exposed to generated Gadgets as `@gadgets/ui`.
+ *
+ * Core primitives are the vendored official shadcn/new-york-v4 sources. Gadget-native helpers
+ * remain separate so they can evolve without pretending to be upstream shadcn components.
  */
 export const GADGET_UI_MODULE_SOURCE = String.raw`
-import React, {useEffect, useRef} from "react";
+export * from "shadcn/alert.tsx";
+export * from "shadcn/button.tsx";
+export * from "shadcn/card.tsx";
+export * from "shadcn/badge.tsx";
+export * from "shadcn/breadcrumb.tsx";
+export * from "shadcn/input.tsx";
+export * from "shadcn/textarea.tsx";
+export * from "shadcn/label.tsx";
+export * from "shadcn/checkbox.tsx";
+export * from "shadcn/switch.tsx";
+export * from "shadcn/select.tsx";
+export * from "shadcn/dialog.tsx";
+export * from "shadcn/dropdown-menu.tsx";
+export * from "shadcn/popover.tsx";
+export * from "shadcn/sheet.tsx";
+export * from "shadcn/tabs.tsx";
+export * from "shadcn/tooltip.tsx";
+export * from "shadcn/separator.tsx";
+export * from "shadcn/scroll-area.tsx";
+export * from "shadcn/table.tsx";
+export * from "shadcn/skeleton.tsx";
+export * from "shadcn/progress.tsx";
+export * from "gadget:native-ui";
+`;
+
+/** Gadget-specific application helpers; these are intentionally not presented as shadcn source. */
+export const GADGET_NATIVE_UI_MODULE_SOURCE = String.raw`
+import React from "react";
+import {Table, TableBody, TableCell, TableHead, TableHeader, TableRow} from "shadcn/table.tsx";
 
 const cx = (...values) => values.filter(Boolean).join(" ");
 
@@ -34,124 +64,40 @@ export function Grid({min = 240, gap = 3, className = "", children, ...props}) {
     style={{"--g-grid-min": min + "px", "--g-gap": gap}} {...props}>{children}</div>;
 }
 
-export function Button({variant = "default", size = "md", className = "", ...props}) {
-  return <button className={cx("g-button", "g-button--" + variant, "g-button--" + size, className)} {...props} />;
-}
-
-export function Card({className = "", ...props}) {
-  return <section className={cx("g-card", className)} {...props} />;
-}
-export function CardHeader({className = "", ...props}) {
-  return <div className={cx("g-card-header", className)} {...props} />;
-}
-export function CardTitle({className = "", ...props}) {
-  return <h2 className={cx("g-card-title", className)} {...props} />;
-}
-export function CardDescription({className = "", ...props}) {
-  return <p className={cx("g-card-description", className)} {...props} />;
-}
-export function CardContent({className = "", ...props}) {
-  return <div className={cx("g-card-content", className)} {...props} />;
-}
-export function CardFooter({className = "", ...props}) {
-  return <div className={cx("g-card-footer", className)} {...props} />;
-}
-
-export function Badge({variant = "secondary", className = "", ...props}) {
-  return <span className={cx("g-badge", "g-badge--" + variant, className)} {...props} />;
-}
-
-export function Input({className = "", ...props}) {
-  return <input className={cx("g-input", className)} {...props} />;
-}
-export function Textarea({className = "", ...props}) {
-  return <textarea className={cx("g-input", "g-textarea", className)} {...props} />;
-}
-export function Select({className = "", ...props}) {
-  return <select className={cx("g-input", "g-select", className)} {...props} />;
-}
-export function Checkbox({className = "", ...props}) {
-  return <input type="checkbox" className={cx("g-checkbox", className)} {...props} />;
-}
-
-export function Switch({checked, onChange, className = "", ...props}) {
-  return <button type="button" role="switch" aria-checked={!!checked}
-    className={cx("g-switch", checked && "g-switch--checked", className)}
-    onClick={(event) => onChange?.(!checked, event)} {...props}><span /></button>;
-}
-
-export function Dialog({open, onOpenChange, title, description, children}) {
-  const ref = useRef(null);
-  useEffect(() => {
-    const dialog = ref.current;
-    if (!dialog) return;
-    if (open && !dialog.open) dialog.showModal();
-    if (!open && dialog.open) dialog.close();
-  }, [open]);
-  return <dialog ref={ref} className="g-dialog" onClose={() => onOpenChange?.(false)}>
-    <div className="g-dialog-head">
-      <div><h2>{title}</h2>{description ? <p>{description}</p> : null}</div>
-      <Button variant="ghost" size="sm" aria-label="Close" onClick={() => onOpenChange?.(false)}>×</Button>
-    </div>
-    <div className="g-dialog-content">{children}</div>
-  </dialog>;
-}
-
-export function Table({className = "", ...props}) {
-  return <div className="g-table-wrap"><table className={cx("g-table", className)} {...props} /></div>;
-}
-
 export function DataTable({columns, data, empty = "No results", onRowClick}) {
   return <Table>
-    <thead><tr>{columns.map(column => <th key={column.key}>{column.label}</th>)}</tr></thead>
-    <tbody>{data.length === 0
-      ? <tr><td colSpan={columns.length}><EmptyState>{empty}</EmptyState></td></tr>
-      : data.map((row, index) => <tr key={row.id ?? index}
-          className={onRowClick ? "g-table-row--clickable" : ""}
+    <TableHeader><TableRow>{columns.map(column => <TableHead key={column.key}>{column.label}</TableHead>)}</TableRow></TableHeader>
+    <TableBody>{data.length === 0
+      ? <TableRow><TableCell colSpan={columns.length}><EmptyState>{empty}</EmptyState></TableCell></TableRow>
+      : data.map((row, index) => <TableRow key={row.id ?? index}
+          className={onRowClick ? "cursor-pointer" : ""}
           onClick={() => onRowClick?.(row)}>
-          {columns.map(column => <td key={column.key}>
+          {columns.map(column => <TableCell key={column.key}>
             {column.render ? column.render(row) : row[column.key]}
-          </td>)}
-        </tr>)}</tbody>
+          </TableCell>)}
+        </TableRow>)}</TableBody>
   </Table>;
 }
 
 export function EmptyState({className = "", ...props}) {
   return <div className={cx("g-empty", className)} {...props} />;
 }
-
-export function Skeleton({className = "", ...props}) {
-  return <div className={cx("g-skeleton", className)} aria-hidden="true" {...props} />;
-}
-
-export function Progress({value = 0, max = 100, className = "", ...props}) {
-  const percentage = Math.max(0, Math.min(100, max ? value / max * 100 : 0));
-  return <div className={cx("g-progress", className)} role="progressbar"
-    aria-valuemin={0} aria-valuemax={max} aria-valuenow={value} {...props}>
-    <span style={{width: percentage + "%"}} />
-  </div>;
-}
 `;
 
-/** Base styles for `@gadgets/ui`; colors are exclusively semantic Gadget theme variables. */
+/** Base styles only for Gadget-native helpers; shadcn primitives are styled by Tailwind classes. */
 export const GADGET_UI_BASE_CSS = String.raw`
 *{box-sizing:border-box}html,body,#__gadget-root{min-height:100%;margin:0}
 body{background:var(--background);color:var(--foreground);font:calc(14px * var(--density,1))/1.5 system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-button,input,textarea,select{font:inherit}button{color:inherit}.g-page{min-height:100vh;padding:24px;background:var(--background);color:var(--foreground)}
+button,input,textarea,select{font:inherit}button{color:inherit}
+.g-page{min-height:100vh;padding:24px;background:var(--background);color:var(--foreground)}
 .g-app-shell{min-height:100vh;display:grid;grid-template-columns:minmax(180px,240px) 1fr}.g-sidebar{padding:16px;border-right:1px solid var(--sidebar-border);background:var(--sidebar);color:var(--sidebar-foreground)}.g-app-main{min-width:0;padding:24px}
-.g-page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}.g-page-header h1{margin:0;font-size:24px;line-height:1.2}.g-page-header p,.g-card-description,.g-dialog-head p{margin:6px 0 0;color:var(--muted-foreground)}.g-page-actions{display:flex;gap:8px;align-items:center}
+.g-page-header{display:flex;align-items:flex-start;justify-content:space-between;gap:16px;margin-bottom:24px}.g-page-header h1{margin:0;font-size:24px;line-height:1.2}.g-page-header p{margin:6px 0 0;color:var(--muted-foreground)}.g-page-actions{display:flex;gap:8px;align-items:center}
 .g-stack{display:flex;flex-direction:column;gap:calc(var(--g-gap,3) * 4px)}.g-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,var(--g-grid-min,240px)),1fr));gap:calc(var(--g-gap,3) * 4px)}
-.g-button{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:1px solid transparent;border-radius:var(--radius);font-weight:600;cursor:pointer;transition:background .15s,border-color .15s,opacity .15s}.g-button:disabled{opacity:.5;cursor:not-allowed}.g-button--md{height:38px;padding:0 14px}.g-button--sm{height:32px;padding:0 10px;font-size:12px}.g-button--lg{height:44px;padding:0 18px}.g-button--default{background:var(--primary);color:var(--primary-foreground)}.g-button--secondary{background:var(--secondary);color:var(--secondary-foreground)}.g-button--outline{background:transparent;border-color:var(--border)}.g-button--ghost{background:transparent}.g-button--destructive{background:var(--destructive);color:#fff}.g-button:hover:not(:disabled){filter:brightness(.96)}
-.g-card{border:1px solid var(--border);background:var(--card);color:var(--card-foreground);border-radius:calc(var(--radius) + 2px);overflow:hidden}.g-card-header,.g-card-content,.g-card-footer{padding:16px 18px}.g-card-header{padding-bottom:8px}.g-card-title{margin:0;font-size:16px}.g-card-footer{border-top:1px solid var(--border);display:flex;gap:8px}.g-badge{display:inline-flex;align-items:center;border-radius:999px;padding:2px 8px;font-size:12px;font-weight:600}.g-badge--secondary{background:var(--secondary);color:var(--secondary-foreground)}.g-badge--default{background:var(--primary);color:var(--primary-foreground)}.g-badge--destructive{background:var(--destructive);color:#fff}
-.g-input{width:100%;min-height:38px;border:1px solid var(--input);border-radius:var(--radius);background:var(--background);color:var(--foreground);padding:8px 11px;outline:none}.g-input:focus{border-color:var(--ring);box-shadow:0 0 0 2px color-mix(in srgb,var(--ring) 22%,transparent)}.g-textarea{min-height:88px;resize:vertical}.g-checkbox{accent-color:var(--primary)}
-.g-switch{position:relative;width:38px;height:22px;padding:2px;border:0;border-radius:999px;background:var(--muted);cursor:pointer}.g-switch span{display:block;width:18px;height:18px;border-radius:50%;background:var(--background);transition:transform .15s}.g-switch--checked{background:var(--primary)}.g-switch--checked span{transform:translateX(16px)}
-.g-dialog{width:min(520px,calc(100vw - 32px));padding:0;border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);background:var(--popover);color:var(--popover-foreground);box-shadow:0 24px 60px #0004}.g-dialog::backdrop{background:#0008}.g-dialog-head{display:flex;justify-content:space-between;gap:16px;padding:18px;border-bottom:1px solid var(--border)}.g-dialog-head h2{margin:0;font-size:18px}.g-dialog-content{padding:18px}
-.g-table-wrap{width:100%;overflow:auto;border:1px solid var(--border);border-radius:var(--radius)}.g-table{width:100%;border-collapse:collapse;background:var(--card)}.g-table th,.g-table td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--border);white-space:nowrap}.g-table th{font-size:12px;color:var(--muted-foreground);background:var(--muted);font-weight:600}.g-table tbody tr:last-child td{border-bottom:0}.g-table-row--clickable{cursor:pointer}.g-table-row--clickable:hover{background:var(--accent)}
-.g-empty{padding:28px;text-align:center;color:var(--muted-foreground)}.g-skeleton{height:18px;border-radius:var(--radius);background:linear-gradient(90deg,var(--muted),var(--secondary),var(--muted));background-size:200% 100%;animation:g-shimmer 1.2s infinite}.g-progress{height:8px;overflow:hidden;border-radius:999px;background:var(--muted)}.g-progress span{display:block;height:100%;background:var(--primary)}@keyframes g-shimmer{to{background-position:-200% 0}}
+.g-empty{padding:28px;text-align:center;color:var(--muted-foreground)}
 @media(max-width:720px){.g-page,.g-app-main{padding:16px}.g-app-shell{grid-template-columns:1fr}.g-sidebar{border-right:0;border-bottom:1px solid var(--sidebar-border)}.g-page-header{flex-direction:column}.g-page-actions{width:100%}}
 `;
 
-/** Small platform-owned icon module; icons inherit current text color. */
+/** Small platform-owned icon module for Gadget-specific examples; shadcn uses its own Lucide icons. */
 export const GADGET_ICONS_MODULE_SOURCE = String.raw`
 import React from "react";
 const Icon = ({children, size=18, ...props}) => <svg viewBox="0 0 24 24" width={size} height={size}

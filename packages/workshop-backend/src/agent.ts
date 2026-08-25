@@ -582,8 +582,12 @@ export class Gadget extends DurableObject {
 
 React Gadget UIs run inside the same sandboxed iframe as legacy client.js UIs. Import the server RPC
 stub from \`@gadgets/runtime\`, and compose platform primitives from \`@gadgets/ui\` rather than
-reimplementing common controls. Use \`searchUi\` / \`describeUi\` to discover available primitives
-and blocks when useful. Tailwind utilities are available for layout and responsive styling; prefer
+reimplementing common controls. The core \`@gadgets/ui\` controls are the platform-pinned official
+shadcn/new-york-v4 component sources, so use normal shadcn composition patterns: e.g. Dialog with
+DialogTrigger/DialogContent/DialogHeader/DialogTitle, and Select with SelectTrigger/SelectValue/
+SelectContent/SelectItem. Higher-level helpers such as Page, AppShell, DataTable, and EmptyState are
+Gadget-native additions. Use \`searchUi\` / \`describeUi\` to discover available primitives and
+blocks when useful. Tailwind utilities are available for layout and responsive styling; prefer
 semantic theme classes such as \`bg-background\`, \`text-foreground\`, \`bg-primary\`,
 \`text-muted-foreground\`, and \`border-border\` instead of hard-coded palette colors.
 
@@ -814,11 +818,11 @@ List the blueprints available to the user: their own published blueprints, their
 `.trim();
 
 let SEARCH_UI_TOOL_DESCRIPTION = `
-Search the platform-owned Gadget UI catalog by intent. Use this before inventing common application UI such as tables, dialogs, forms, admin shells, dashboards, master-detail views, or inboxes. Results name stable primitives and copy-owned starter blocks; use \`describeUi\` to read the exact import/usage contract for one result.
+Search the platform-owned Gadget UI catalog by intent. Core primitives are pinned official shadcn/new-york-v4 sources exposed through \`@gadgets/ui\`; higher-level application helpers/blocks are Gadget-native. Use this before inventing common application UI such as tables, dialogs, forms, admin shells, dashboards, master-detail views, or inboxes. Results name stable primitives and copy-owned starter blocks; use \`describeUi\` to read the exact import/usage contract for one result.
 `.trim();
 
 let DESCRIBE_UI_TOOL_DESCRIPTION = `
-Describe one platform-owned Gadget UI primitive or source block by the stable id returned from \`searchUi\`. The result includes its purpose and a concise usage example. Prefer these known primitives/blocks over reimplementing accessibility and interaction behavior from raw DOM.
+Describe one platform-owned Gadget UI primitive or source block by the stable id returned from \`searchUi\`. The result includes its provenance, purpose, and a concise usage example. For shadcn primitives, follow the standard composed shadcn/Radix API shown in the example rather than treating them as simplified single-tag controls. Prefer these known primitives/blocks over reimplementing accessibility and interaction behavior from raw DOM.
 `.trim();
 
 let WRITE_FILE_TOOL_DESCRIPTION = `
@@ -2658,6 +2662,7 @@ export async function runAgent(
         let matches = searchGadgetUiCatalog(query).map(entry => ({
           id: entry.id,
           kind: entry.kind,
+          source: entry.source,
           summary: entry.summary,
         }));
         let output = jsonToolResultText(matches);
@@ -2682,6 +2687,7 @@ export async function runAgent(
         let output = jsonToolResultText({
           id: entry.id,
           kind: entry.kind,
+          source: entry.source,
           summary: entry.summary,
           example: entry.example,
         });

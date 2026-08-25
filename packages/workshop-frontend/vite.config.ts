@@ -36,6 +36,7 @@ const runConfig = {
       build: {
         command: [
           'node scripts/build-gadget-react-runtime.mjs',
+          'node scripts/build-gadget-shadcn-source.mjs',
           'node scripts/build-gadget-typescript-libs.mjs',
           'tsc',
           'tsc -p tsconfig.vite.json',
@@ -56,7 +57,7 @@ const runConfig = {
         output: ['dist/**'],
       },
       test: vitestTask(
-        'node scripts/build-gadget-react-runtime.mjs && node scripts/build-gadget-typescript-libs.mjs && vitest run',
+        'node scripts/build-gadget-react-runtime.mjs && node scripts/build-gadget-shadcn-source.mjs && node scripts/build-gadget-typescript-libs.mjs && vitest run',
         [ownDist],
       ),
     },
