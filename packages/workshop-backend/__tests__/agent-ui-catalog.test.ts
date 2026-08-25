@@ -10,7 +10,13 @@ describe("agent Gadget UI catalog", () => {
   it("describes stable imports without exposing package-manager setup", () => {
     const button = getGadgetUiCatalogEntry("button");
     expect(button?.kind).toBe("primitive");
+    expect(button?.source).toBe("shadcn/new-york-v4");
     expect(button?.example).toContain('from "@gadgets/ui"');
     expect(button?.example).not.toContain("npm install");
+  });
+
+  it("teaches the agent shadcn's composed Dialog and Select APIs", () => {
+    expect(getGadgetUiCatalogEntry("dialog")?.example).toContain("DialogContent");
+    expect(getGadgetUiCatalogEntry("select")?.example).toContain("SelectItem");
   });
 });
